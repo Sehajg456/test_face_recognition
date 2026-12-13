@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+attendance.db
+attendance.db-wal
+attendance.db-shm
+face_model.yml
+face_data/
+.vscode/

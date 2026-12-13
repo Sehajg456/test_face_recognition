@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>test_face_recognition — AI Attendance Portal</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --dark: #0f172a;
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: #1e293b; line-height: 1.5; }
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: white;
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+        header h1 { font-size: 1.9rem; letter-spacing: -0.5px; }
+        header p { color: #cbd5e1; margin-top: 0.4rem; font-size: 0.98rem; }
+        .badge-ai {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            padding: 0.2rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-bottom: 0.6rem;
+        }
+        .container { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: var(--card);
+            padding: 1.25rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .stat-card .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; font-weight: 600; }
+        .stat-card .value { font-size: 2rem; font-weight: 700; margin-top: 0.25rem; }
+        .val-blue { color: var(--primary); }
+        .val-green { color: var(--success); }
+        .val-red { color: var(--danger); }
+        .toolbar {
+            background: var(--card);
+            padding: 1rem 1.25rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        .toolbar form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+        input[type="date"], input[type="text"] {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.92rem;
+        }
+        .btn {
+            padding: 0.52rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-outline { background: white; color: #334155; border: 1px solid var(--border); }
+        .panel {
+            background: var(--card);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+            font-size: 1.05rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+        th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+        tr:last-child td { border-bottom: none; }
+        .pill-present {
+            background: #dcfce7; color: #166534;
+            padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+        }
+        .pill-absent {
+            background: #fee2e2; color: #991b1b;
+            padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+        }
+        .alert {
+            background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+            padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;
+        }
+        footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1.5rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="badge-ai">AI Computer Vision Project</div>
+    <h1>test_face_recognition</h1>
+    <p>Automated Real-Time Face Recognition Attendance System &amp; Web Portal</p>
+</header>
+
+<div class="container">
+
+    {% if db_missing %}
+    <div class="alert">
+        <strong>Database not found yet:</strong> Run <code>test_face_recognition.py</code> first to register students and create <code>attendance.db</code> in this same folder.
+    </div>
+    {% endif %}
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="label">Selected Date</div>
+            <div class="value" style="font-size: 1.5rem;">{{ selected_date }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Total Students</div>
+            <div class="value val-blue">{{ total }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Present</div>
+            <div class="value val-green">{{ present }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Absent / Pending</div>
+            <div class="value val-red">{{ absent }}</div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <form method="get" action="/">
+            <input type="date" name="date" value="{{ selected_date }}">
+            <input type="text" name="q" placeholder="Search name, roll, class..." value="{{ search_query }}">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="/" class="btn btn-outline">Today</a>
+        </form>
+        <div>
+            <a href="/export?date={{ selected_date }}" class="btn btn-success">Export Date CSV</a>
+            <a href="/export" class="btn btn-outline">Export All CSV</a>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <span>Attendance Log ({{ selected_date }})</span>
+            <span style="font-size: 0.85rem; color: var(--muted);">{{ records|length }} marked</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Class</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r['id'] }}</td>
+                        <td><strong>{{ r['name'] }}</strong></td>
+                        <td>{{ r['roll_number'] }}</td>
+                        <td>{{ r['class_name'] }}</td>
+                        <td>{{ r['date'] }}</td>
+                        <td>{{ r['time'] }}</td>
+                        <td><span class="pill-present">{{ r['status'] }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--muted); padding: 1.5rem;">
+                            No attendance records found for this date.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <span>Absent / Not Yet Marked ({{ selected_date }})</span>
+            <span style="font-size: 0.85rem; color: var(--muted);">{{ absent_students|length }} students</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Class</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in absent_students %}
+                    <tr>
+                        <td>{{ s['name'] }}</td>
+                        <td>{{ s['roll_number'] }}</td>
+                        <td>{{ s['class_name'] }}</td>
+                        <td><span class="pill-absent">Absent</span></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--muted); padding: 1.5rem;">
+                            Everyone is present!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    <strong>test_face_recognition</strong> &bull; Powered by Python, OpenCV LBPH, SQLite &amp; Flask
+</footer>
+
+</body>
+</html>
